@@ -2,7 +2,7 @@
 
 Uma aplicação web inspirada no jogo **Semantris**, desenvolvida em **React** e **Vite**, que utiliza Inteligência Artificial local para processamento de linguagem natural.
 
-![Semantris Preview](https://github.com/guuhferiani/semantris/raw/main/public/preview.png) *(Substitua por um print real após o deploy)*
+![Semantris Preview](https://github.com/guuhferiani/semantris/raw/main/public/preview.png)
 
 ## ✨ Funcionalidades
 
