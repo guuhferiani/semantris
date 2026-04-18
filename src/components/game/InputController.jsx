@@ -1,12 +1,22 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Send, Loader2 } from 'lucide-react';
 
 const InputController = ({ value, onChange, onSubmit, isProcessing, disabled }) => {
+  const inputRef = useRef(null);
+
+  // Refocar automaticamente quando parar de processar ou ao resetar
+  useEffect(() => {
+    if (!isProcessing && !disabled) {
+      inputRef.current?.focus();
+    }
+  }, [isProcessing, disabled]);
+
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="mt-4">
       <div className="relative flex flex-col gap-2">
         <div className="relative group">
           <input
+            ref={inputRef}
             type="text"
             autoFocus
             value={value}

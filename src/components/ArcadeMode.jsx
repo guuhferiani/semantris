@@ -1,8 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNLPEngine } from '../hooks/useNLPEngine';
-import { WORD_DATABASE } from '../data/wordDatabase';
-import { cosineSimilarity } from '../utils/math';
-import { db } from '../db/table';
+import React, { useState } from 'react';
+import { useGameLogic } from '../hooks/useGameLogic';
 
 // Importando componentes modulares
 import StatsPanel from './game/StatsPanel';
@@ -10,134 +7,42 @@ import WordBoard from './game/WordBoard';
 import InputController from './game/InputController';
 import HistoryPanel from './game/HistoryPanel';
 import GameOverOverlay from './game/GameOverOverlay';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Volume2, VolumeX } from 'lucide-react';
 
 const ArcadeMode = () => {
-    const { isReady, loadingProgress, getEmbedding } = useNLPEngine();
-    
-    // Estados do Jogo
-    const [blocks, setBlocks] = useState([]);
     const [userInput, setUserInput] = useState('');
-    const [score, setScore] = useState(0);
-    const [history, setHistory] = useState([]);
-    const [gameOver, setGameOver] = useState(false);
-    const [isProcessing, setIsProcessing] = useState(false);
     
-    // Cálculo do Nível baseado na pontuação
-    const level = useMemo(() => Math.floor(score / 5000) + 1, [score]);
-    const spawnRate = useMemo(() => Math.max(2000, 6000 - (level * 800)), [level]);
-    const MAX_BLOCKS = 10;
+    // Consumindo Toda a Lógica do Hook Customizado
+    const {
+        blocks,
+        score,
+        level,
+        history,
+        gameOver,
+        isProcessing,
+        isReady,
+        loadingProgress,
+        isMuted,
+        setIsMuted,
+        submitGuess,
+        restart
+    } = useGameLogic();
 
-    // Função para reiniciar partida
-    const restartGame = () => {
-        setBlocks([]);
-        setScore(0);
-        setHistory([]);
-        setGameOver(p => false); 
-        window.location.reload(); // Simplificado para garantir reset total do worker se necessário
+    // Enviar palpite
+    const handleAction = () => {
+        submitGuess(userInput);
+        setUserInput('');
     };
 
-    // Inicializar blocos
-    useEffect(() => {
-        if (!isReady) return;
-        
-        const init = async () => {
-            // No início, pega apenas palavras fáceis
-            const easyWords = WORD_DATABASE.filter(w => w.dificuldade === 'fácil');
-            const initial = easyWords.sort(() => Math.random() - 0.5).slice(0, 3);
-            
-            const withVectors = await Promise.all(initial.map(async item => ({
-                id: Math.random(),
-                word: item.palavra,
-                vector: await getEmbedding(item.palavra.toLowerCase())
-            })));
-            setBlocks(withVectors);
-        };
-        init();
-    }, [isReady, getEmbedding]);
-
-    // Loop de spawn
-    useEffect(() => {
-        if (!isReady || gameOver) return;
-
-        const timer = setInterval(async () => {
-            if (blocks.length >= MAX_BLOCKS) {
-                setGameOver(true);
-                return;
-            }
-
-            // Filtra palavras com base no nível atual
-            const availableWords = WORD_DATABASE.filter(w => {
-                if (level === 1) return w.dificuldade === 'fácil';
-                if (level === 2) return w.dificuldade !== 'difícil';
-                return true; // Nível 3+ libera tudo
-            });
-
-            const item = availableWords[Math.floor(Math.random() * availableWords.length)];
-            const vector = await getEmbedding(item.palavra.toLowerCase());
-            setBlocks(prev => [...prev, { id: Math.random(), word: item.palavra, vector }]);
-        }, spawnRate);
-
-        return () => clearInterval(timer);
-    }, [isReady, blocks.length, gameOver, spawnRate, getEmbedding]);
-
-    // Salvar recorde
-    useEffect(() => {
-        if (gameOver && score > 0) {
-            db.scores.add({ score, date: new Date() });
-        }
-    }, [gameOver, score]);
-
-    // Lógica principal de processamento
-    const handleMatch = async () => {
-        if (!userInput.trim() || isProcessing || !isReady) return;
-
-        setIsProcessing(true);
-        try {
-            const inputVector = await getEmbedding(userInput.toLowerCase());
-            
-            let bestMatch = null;
-            let maxSim = -Infinity;
-
-            blocks.forEach(block => {
-                if (!block.vector) return;
-                const sim = cosineSimilarity(inputVector, block.vector);
-                if (sim > maxSim) {
-                    maxSim = sim;
-                    bestMatch = block;
-                }
-            });
-
-            if (bestMatch && maxSim > 0.3) {
-                const pointsGained = Math.floor(maxSim * 1000 * level);
-                
-                // Atualizar histórico
-                setHistory(prev => [{
-                    input: userInput,
-                    match: bestMatch.word,
-                    points: pointsGained
-                }, ...prev].slice(0, 5));
-
-                // Remover bloco e subir pontos
-                setBlocks(prev => prev.filter(b => b.id !== bestMatch.id));
-                setScore(prev => prev + pointsGained);
-            }
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setUserInput('');
-            setIsProcessing(false);
-        }
-    };
-
+    // Caso o motor ainda esteja baixando os modelos de IA
     if (!isReady) {
         return (
             <div className="flex flex-col items-center justify-center h-full p-12 text-center">
                 <Loader2 className="animate-spin text-neon-blue mb-6" size={50} />
                 <h2 className="text-2xl font-black neon-text mb-2 uppercase italic">Sincronizando Rede Neural</h2>
-                <p className="text-slate-500 text-xs tracking-widest mb-6">CARREGANDO MODELO PORTUGUÊS-BR</p>
                 <div className="w-full max-w-xs bg-slate-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-neon-blue shadow-[0_0_10px_#0ea5e9]" style={{ width: `${loadingProgress}%` }}></div>
+                    <div className="h-full bg-neon-blue shadow-[0_0_10px_#0ea5e9]" 
+                         style={{ width: `${loadingProgress}%` }}></div>
                 </div>
             </div>
         );
@@ -145,34 +50,44 @@ const ArcadeMode = () => {
 
     return (
         <div className="flex flex-col h-full relative p-4 sm:p-6 overflow-hidden">
-            {gameOver && <GameOverOverlay score={score} onRestart={restartGame} />}
+            {/* Overlay de Fim de Jogo */}
+            {gameOver && <GameOverOverlay score={score} onRestart={restart} />}
 
-            {/* Cabeçalho de Status */}
-            <StatsPanel score={score} level={level} />
+            {/* Painéis de Status (Pontos e Nível) */}
+            <div className="flex justify-between items-center mb-4">
+              <StatsPanel score={score} level={level} />
+              <button 
+                  onClick={() => setIsMuted(!isMuted)}
+                  className="p-3 rounded-full bg-slate-900 border border-slate-800 hover:border-neon-blue transition-all text-slate-300 shadow-xl"
+                  title={isMuted ? "Ativar Som" : "Desativar Som"}
+              >
+                  {isMuted ? <VolumeX size={24} /> : <Volume2 size={24} />}
+              </button>
+            </div>
 
-            {/* Tabuleiro Central */}
+            {/* Tabuleiro de Palavras */}
             <div className="flex-1 bg-slate-900/30 border border-slate-800/50 rounded-xl flex flex-col overflow-hidden">
                 <WordBoard blocks={blocks} />
             </div>
 
-            {/* Controles e Entrada */}
+            {/* Barra de Entrada de Texto */}
             <InputController 
                 value={userInput}
                 onChange={setUserInput}
-                onSubmit={handleMatch}
+                onSubmit={handleAction}
                 isProcessing={isProcessing}
                 disabled={gameOver}
             />
 
-            {/* Histórico Lateral/Inferior */}
+            {/* Painel de Histórico e Feedback */}
             <HistoryPanel history={history} />
             
             <div className="mt-4 flex justify-center">
                  <button 
-                    onClick={restartGame}
+                    onClick={restart}
                     className="text-[10px] text-slate-600 hover:text-slate-400 transition-colors uppercase tracking-[0.2em]"
                 >
-                    Reiniciar Partida manualmente
+                    Reiniciar Partida
                 </button>
             </div>
         </div>
