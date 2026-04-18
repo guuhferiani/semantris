@@ -24,8 +24,8 @@ function App() {
       <main className="relative z-10 flex flex-col items-center justify-center min-h-screen p-4">
         
         {gameState === 'menu' && (
-          <div className="text-center max-w-4xl animate-in fade-in zoom-in duration-700">
-            <h1 className="text-7xl md:text-9xl font-bold tracking-widest mb-4 neon-text">
+          <div className="text-center w-full max-w-4xl px-4 animate-in fade-in zoom-in duration-700">
+            <h1 className="text-5xl sm:text-7xl md:text-9xl font-bold tracking-widest mb-4 neon-text leading-tight">
               SEMANTRI<span className="text-neon-blue">S</span>
             </h1>
             <p className="text-sm md:text-base text-slate-400 mb-6 tracking-[0.3em] uppercase">
@@ -74,12 +74,12 @@ function App() {
         )}
 
         {gameState === 'arcade' && (
-          <div className="w-full max-w-2xl h-[80vh] flex flex-col border border-slate-800 bg-slate-900/50 backdrop-blur-sm relative animate-in slide-in-from-bottom duration-500">
+          <div className="w-full max-w-2xl h-[95vh] sm:h-[80vh] flex flex-col border border-slate-800 bg-slate-900/50 backdrop-blur-sm relative animate-in slide-in-from-bottom duration-500 rounded-none sm:rounded-xl">
              <button 
                onClick={() => setGameState('menu')}
-               className="absolute -top-10 left-0 text-slate-500 hover:text-white transition-colors text-xs tracking-widest uppercase"
+               className="absolute -top-8 sm:-top-10 left-2 sm:left-0 text-slate-500 hover:text-white transition-colors text-[10px] tracking-widest uppercase"
              >
-               ← Voltar ao Menu
+               ← Voltar
              </button>
              
              <ArcadeMode />

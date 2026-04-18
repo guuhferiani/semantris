@@ -49,38 +49,42 @@ const ArcadeMode = () => {
     }
 
     return (
-        <div className="flex flex-col h-full relative p-4 sm:p-6 overflow-hidden">
+        <div className="flex flex-col h-full relative p-2 sm:p-6 overflow-hidden">
             {/* Overlay de Fim de Jogo */}
             {gameOver && <GameOverOverlay score={score} onRestart={restart} />}
 
             {/* Painéis de Status (Pontos e Nível) */}
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex justify-between items-center mb-2 sm:mb-4">
               <StatsPanel score={score} level={level} />
               <button 
                   onClick={() => setIsMuted(!isMuted)}
-                  className="p-3 rounded-full bg-slate-900 border border-slate-800 hover:border-neon-blue transition-all text-slate-300 shadow-xl"
+                  className="p-2 sm:p-3 rounded-full bg-slate-900 border border-slate-800 hover:border-neon-blue transition-all text-slate-300 shadow-xl"
                   title={isMuted ? "Ativar Som" : "Desativar Som"}
               >
-                  {isMuted ? <VolumeX size={24} /> : <Volume2 size={24} />}
+                  {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
               </button>
             </div>
 
             {/* Tabuleiro de Palavras */}
-            <div className="flex-1 bg-slate-900/30 border border-slate-800/50 rounded-xl flex flex-col overflow-hidden">
+            <div className="flex-1 bg-slate-900/30 border border-slate-800/50 rounded-lg sm:rounded-xl flex flex-col overflow-hidden">
                 <WordBoard blocks={blocks} />
             </div>
 
             {/* Barra de Entrada de Texto */}
-            <InputController 
-                value={userInput}
-                onChange={setUserInput}
-                onSubmit={handleAction}
-                isProcessing={isProcessing}
-                disabled={gameOver}
-            />
+            <div className="mt-2 sm:mt-4">
+                <InputController 
+                    value={userInput}
+                    onChange={setUserInput}
+                    onSubmit={handleAction}
+                    isProcessing={isProcessing}
+                    disabled={gameOver}
+                />
+            </div>
 
-            {/* Painel de Histórico e Feedback */}
-            <HistoryPanel history={history} />
+            {/* Painel de Histórico - Oculto em telas muito pequenas ou reduzido */}
+            <div className="hidden sm:block">
+                <HistoryPanel history={history} />
+            </div>
             
             <div className="mt-4 flex justify-center">
                  <button 
